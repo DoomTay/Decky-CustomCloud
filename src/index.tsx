@@ -35,6 +35,8 @@ const PLUGIN_NAME = "Decky CustomCloud";
 
 const downloadManifest = callable<[], {success: boolean, status_code: number, status_text: string, error: string}>("download_ludusavi_manifest");
 const updateRclone = callable<[], {success: boolean, status_code: number, status_text: string, error: string}>("update_rclone");
+const updateAppInfo = callable<[appDetails: any], void>("update_app_info");
+const setGlobalSetting = callable<[key: string, value: any], any>("set_global_setting");
 let gameIsRunning = false;
 
 declare const appDetailsStore: any;
@@ -65,7 +67,7 @@ function Content() {
               <ConfirmModal
                 strTitle="Cloud directory"
                 onOK={async () => {
-                  call<[key: string, value: any], any>("set_global_setting","cloud_directory", cloudDirectory);
+                  setGlobalSetting("cloud_directory", cloudDirectory);
                 }}
                 onMiddleButton={async () => {
                   showModal(
@@ -74,7 +76,7 @@ function Content() {
                         strDescription="Reset cloud directory to default?"
                         bDestructiveWarning={true}
                         onOK={async () => {
-                          call<[key: string, value: any], any>("set_global_setting","cloud_directory", DEFAULT_CLOUD_DIRECTORY);
+                          setGlobalSetting("cloud_directory", DEFAULT_CLOUD_DIRECTORY);
                         }}
                         />
                     )
@@ -293,13 +295,14 @@ export default definePlugin(() => {
   }
 
   const gameLaunchRegister = SteamClient.Apps.RegisterForGameActionStart(async (gameActionId: number, appId: string, action: string, launchSource: ELaunchSource) => {
+    //Launching a game (when we're not running a game already)
     if(action == "LaunchApp" && gameIsRunning == false)
     {
       gameIsRunning = true;
       const appIdNum = getRealAppID(Number(appId));
 
       const details = await appDetailsStore.RequestAppDetails(appIdNum);
-      call<[appDetails: any], void>("update_app_info",details);
+      updateAppInfo(details);
 
       console.log("Getting preferences for appid",appIdNum);
       const [downloadConfigBeforeGame,downloadSaveBeforeGame] = await Promise.all([getSetting(appIdNum,"sync_config_before_game",false),getSetting(appIdNum,"sync_save_before_game",false)]);
@@ -328,13 +331,14 @@ export default definePlugin(() => {
   })
 
   const stateUnregister = SteamClient.GameSessions.RegisterForAppLifetimeNotifications(async (e: AppLifetimeNotification) => {
+    //Game has ended. Time to upload the updated data
     if(e.bRunning == false)
     {
       console.log("Ending",e.unAppID);
       gameIsRunning = false;
 
       const details = await appDetailsStore.RequestAppDetails(e.unAppID);
-      call<[appDetails: any], void>("update_app_info",details);
+      updateAppInfo(details);
 
       const [uploadConfigAfterGame,uploadSaveAfterGame] = await Promise.all([getSetting(e.unAppID,"sync_config_after_game",false),getSetting(e.unAppID,"sync_save_after_game",false)])
 
