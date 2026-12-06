@@ -17,7 +17,6 @@ export default function CustomCloudStatus({appId}: CustomCloudStatusProps)
   const [StatusIcon, setStatusIcon] = useState(() => FaCloud)
 
   useEffect(() => {
-    updateRcloneStatus();
     addEventListener("progress_event",updateProgress);
 
     const { unregister } = SteamClient.Apps.RegisterForAppDetails(appId, async (details) => {
@@ -28,13 +27,17 @@ export default function CustomCloudStatus({appId}: CustomCloudStatusProps)
         Promise.all([getSetting(appId,"sync_config_before_game",false),getSetting(appId,"sync_save_before_game",false),getSetting(appId,"sync_config_after_game",false),getSetting(appId,"sync_save_after_game",false)]).then(async (settings) => {
           if(settings.some(setting => setting == true)) setIsVisible(true);
 
+          let currentStatus = await updateRcloneStatus();
+
           const checkConfig = settings[0] || settings[2];
           const checkSave = settings[1] || settings[3];
 
-          if(checkConfig || checkSave)
+          if((checkConfig || checkSave) && currentStatus == "idle")
           {
+            console.log("Preparing checking", appId);
             setStatusText("Checking")
             let checkResults = await call<[checkConfig: boolean, checkSave: boolean], any>("rclone_check", checkConfig, checkSave);
+            console.log("Checking", appId,"complete");
             
             const allOk = checkResults.map((result: any) => result.results.every((subResult: any) => subResult.status == "OK"));
             
@@ -47,6 +50,7 @@ export default function CustomCloudStatus({appId}: CustomCloudStatusProps)
 
     return () => {
       updateRcloneStatus();
+      unregister();
       removeEventListener("progress_event",updateProgress);
     }
   },[])
@@ -67,7 +71,9 @@ export default function CustomCloudStatus({appId}: CustomCloudStatusProps)
   {
       let newStatus = await call<[], string>("get_status");
 
-      setRcloneStatus(newStatus)
+      setRcloneStatus(newStatus);
+
+      return newStatus;
   }
 
   useEffect(() => {

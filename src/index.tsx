@@ -37,6 +37,7 @@ const downloadManifest = callable<[], {success: boolean, status_code: number, st
 const updateRclone = callable<[], {success: boolean, status_code: number, status_text: string, error: string}>("update_rclone");
 const updateAppInfo = callable<[appDetails: any], void>("update_app_info");
 const setGlobalSetting = callable<[key: string, value: any], any>("set_global_setting");
+const setStatus = callable<[newStatus: string], void>("set_status");
 let gameIsRunning = false;
 
 declare const appDetailsStore: any;
@@ -295,10 +296,10 @@ export default definePlugin(() => {
   }
 
   const gameLaunchRegister = SteamClient.Apps.RegisterForGameActionStart(async (gameActionId: number, appId: string, action: string, launchSource: ELaunchSource) => {
-    //Launching a game (when we're not running a game already)
     if(action == "LaunchApp" && gameIsRunning == false)
     {
       gameIsRunning = true;
+      setStatus("running_game");
       const appIdNum = getRealAppID(Number(appId));
 
       const details = await appDetailsStore.RequestAppDetails(appIdNum);
@@ -342,7 +343,12 @@ export default definePlugin(() => {
 
       const [uploadConfigAfterGame,uploadSaveAfterGame] = await Promise.all([getSetting(e.unAppID,"sync_config_after_game",false),getSetting(e.unAppID,"sync_save_after_game",false)])
 
-      if(uploadConfigAfterGame || uploadSaveAfterGame) call<[push_config: boolean,push_save: boolean], void>("rclone_push",uploadConfigAfterGame,uploadSaveAfterGame);
+      if(uploadConfigAfterGame || uploadSaveAfterGame)
+      {
+        setStatus("game_end");
+        call<[push_config: boolean,push_save: boolean], void>("rclone_push",uploadConfigAfterGame,uploadSaveAfterGame);
+      }
+      else setStatus("idle");
     }
   })
 

@@ -100,6 +100,9 @@ class Plugin:
     async def get_status(self):
         return self.status
 
+    async def set_status(self,status):
+        self.status = status
+
     # Asyncio-compatible long-running code, executed in a task when the plugin is loaded
     async def _main(self):
         self.loop = asyncio.get_event_loop()

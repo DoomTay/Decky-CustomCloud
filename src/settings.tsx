@@ -86,7 +86,7 @@ export const AppSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ c
             setAppId(await call<[], any>("get_current_app_id"));
         }
 
-        updateAppId()
+        updateAppId();
     }, [])
 
     return (
