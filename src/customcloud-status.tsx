@@ -32,18 +32,14 @@ export default function CustomCloudStatus({appId}: CustomCloudStatusProps)
           const checkConfig = settings[0] || settings[2];
           const checkSave = settings[1] || settings[3];
 
-          if((checkConfig || checkSave) && currentStatus == "idle")
+          if((checkConfig || checkSave) && (currentStatus == "idle" || currentStatus == "sync_complete" || currentStatus == "out_of_sync" || currentStatus == "sync_error"))
           {
             console.log("Preparing checking", appId);
             setStatusText("Checking")
-            let checkResults = await call<[checkConfig: boolean, checkSave: boolean], any>("rclone_check", checkConfig, checkSave);
+            await call<[checkConfig: boolean, checkSave: boolean], any>("rclone_check", checkConfig, checkSave);
             console.log("Checking", appId,"complete");
-            
-            const allOk = checkResults.map((result: any) => result.results.every((subResult: any) => subResult.status == "OK"));
-            
-            if(checkResults.some((result: any) => result.results.some((subResult: any) => typeof subResult.error == "string"))) setStatusText("Sync error");
-            else if(allOk.every((check:boolean) => check == true)) setStatusText("Up to date");
-            else setStatusText("Out of sync");
+                        
+            updateRcloneStatus();
           }
         })
     })
@@ -55,16 +51,10 @@ export default function CustomCloudStatus({appId}: CustomCloudStatusProps)
     }
   },[])
 
-  function updateProgress(newProgress: number,_: number,_2: string,error: string)
+  function updateProgress(newProgress: number,_: number,_2: string,_3: string)
   {
     updateRcloneStatus();
     setRcloneProgress(newProgress);
-
-    if(newProgress == 100)
-    {
-      if(error) setRcloneStatus("sync_error");
-      else setRcloneStatus("sync_complete");
-    }
   }
 
   const updateRcloneStatus = async() =>
@@ -91,6 +81,11 @@ export default function CustomCloudStatus({appId}: CustomCloudStatusProps)
     {
       setStatusIcon(() => FaCloud);
       setStatusText("Sync error");
+    }
+    else if(rcloneStatus == "out_of_sync")
+    {
+      setStatusIcon(() => FaCloud);
+      setStatusText("Out of sync");
     }
     else if(rcloneStatus == "sync_complete")
     {

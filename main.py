@@ -365,6 +365,10 @@ class Plugin:
         results = await asyncio.gather(*check_batches)
 
         await Rclone.stop_rcd()
+        
+        if any(type(subresult["error"]) is str for result in results for subresult in result["results"]): self.status = "sync_error"
+        elif all(subresult["status"] == "OK" for result in results for subresult in result["results"]): self.status = "sync_complete"
+        else: self.status = "out_of_sync"
 
         return results
     
