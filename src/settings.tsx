@@ -27,6 +27,7 @@ interface SettingsContextType {
     setLoadingPaths: React.Dispatch<React.SetStateAction<boolean>>;
     updateGameInfo: (appId: number) => Promise<void>;
     appIsShortcut: boolean;
+    appIsNativeLinux: boolean;
     appIsInstalled: boolean;
     appId: number | null;
     setAppId: React.Dispatch<React.SetStateAction<number | null>>;
@@ -38,6 +39,7 @@ export const AppSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const [loadingPaths, setLoadingPaths] = useState<boolean>(false);
     const [gameDetails, setGameDetails] = useState<AppDetails|null>(null);
     const appIsShortcut = gameDetails?.strShortcutStartDir != undefined;
+    const [appIsNativeLinux,setAppIsNativeLinux] = useState<boolean>(false);
     const [appId, setAppId] = useState<number|null>(null);
     const appIsInstalled = (!appIsShortcut && gameDetails?.iInstallFolder != -1) || appIsShortcut;
     const [initialSettings, setInitialSettings] = useState<InitialSettings>({
@@ -68,6 +70,8 @@ export const AppSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
             setGameDetails(details);
 
+            setAppIsNativeLinux(await call<[], boolean>("get_app_is_native_linux"));
+
             setLoadingPaths(false);
         })
     }
@@ -90,7 +94,7 @@ export const AppSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }, [])
 
     return (
-        <SettingsContext.Provider value={{ initialSettings, setSetting, gameDetails, loadingPaths, setLoadingPaths, updateGameInfo, appIsShortcut, appIsInstalled, appId, setAppId }}>
+        <SettingsContext.Provider value={{ initialSettings, setSetting, gameDetails, loadingPaths, setLoadingPaths, updateGameInfo, appIsShortcut, appIsNativeLinux, appIsInstalled, appId, setAppId }}>
             {children}
         </SettingsContext.Provider>
     );

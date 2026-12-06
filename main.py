@@ -397,6 +397,9 @@ class Plugin:
             
     async def get_current_app_id(self):
         return self.current_app_id
+
+    async def get_app_is_native_linux(self):
+        return self.app_is_native_linux
     
     # Function called first during the unload process, utilize this to handle your plugin being stopped, but not
     # completely removed
