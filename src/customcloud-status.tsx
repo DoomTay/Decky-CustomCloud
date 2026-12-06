@@ -32,19 +32,28 @@ export default function CustomCloudStatus({appId}: CustomCloudStatusProps)
           const checkConfig = settings[0] || settings[2];
           const checkSave = settings[1] || settings[3];
 
-          if((checkConfig || checkSave) && (currentStatus == "idle" || currentStatus == "sync_complete" || currentStatus == "out_of_sync" || currentStatus == "sync_error"))
+          if((checkConfig || checkSave) && currentStatus == "idle")
           {
             console.log("Preparing checking", appId);
             setStatusText("Checking")
             await call<[checkConfig: boolean, checkSave: boolean], any>("rclone_check", checkConfig, checkSave);
             console.log("Checking", appId,"complete");
-                        
-            updateRcloneStatus();
+            
+            let finalStatus = await updateRcloneStatus();
+
+            //Front-facing display remains independent of backend status, at least temporarily
+            if(finalStatus == "sync_error") setStatusText("Sync error");
+            else if(finalStatus == "out_of_sync") setStatusText("Out of sync");
+            else setStatusText("Up to date");
+
+            //Set backend status back to idle so that other parts can work again
+            call<[newStatus: string], void>("set_status","idle");
           }
         })
     })
 
     return () => {
+      call<[newStatus: string], void>("set_status","idle");
       updateRcloneStatus();
       unregister();
       removeEventListener("progress_event",updateProgress);

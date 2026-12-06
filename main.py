@@ -364,6 +364,8 @@ class Plugin:
         
         results = await asyncio.gather(*check_batches)
 
+        decky.logger.debug(results)
+
         await Rclone.stop_rcd()
         
         if any(type(subresult["error"]) is str for result in results for subresult in result["results"]): self.status = "sync_error"

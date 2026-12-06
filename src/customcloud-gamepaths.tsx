@@ -99,7 +99,7 @@ export default function GamePaths() {
             }}>To ensure config and save data is downloaded to the right places between devices, it is recommended to add placeholders for common roots and other variables.<br /><br />
 
             <code>&lt;home&gt;</code> - Home directory, e.g. /home/deck<br />
-            <code>C:/Users/&lt;osUserName&gt;</code> - A more hardcoded path to a Windows user folder, using your OS profile username or in the case of Proton, "steamuser".<br />
+            <code>C:/Users/&lt;osUserName&gt;</code> - A more hardcoded path to a Windows user folder, using your OS profile username or, in the case of Proton, "steamuser".<br />
             <code>&lt;winDocuments&gt;</code> - Windows Documents folder. Resolves to your actual Documents folder in Windows, or with Proton, the Documents folder under the prefix<br />
             <code>&lt;winAppData&gt;</code> - AppData path. Usually resolves to <code>C:\Users\(user)\AppData\Roaming</code><br />
             <code>&lt;winDir&gt;</code> - The path of the Windows folder, usually <code>C:\Windows</code><br />
