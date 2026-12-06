@@ -1,4 +1,4 @@
-import { call, FileSelectionType, openFilePicker } from "@decky/api";
+import { call, callable, FileSelectionType, openFilePicker } from "@decky/api";
 import {
   DialogBody,
   DialogControlsSection,
@@ -60,7 +60,8 @@ function GamePathField({value, disabled, onChange}: GamePathFieldProps)
 }
 
 export default function GamePaths() {
-    const { initialSettings, setSetting, loadingPaths, setLoadingPaths, appIsShortcut, appIsInstalled } = useAppSettings();
+    const { initialSettings, setSetting, loadingPaths, setLoadingPaths, appIsShortcut, appIsNativeLinux, appIsInstalled } = useAppSettings();
+    const overrideInstallPath = callable<[path: string], void>("override_install_path");
 
     const gamePaths: GamePathSetting[] = initialSettings["paths"] || [];
 
@@ -215,8 +216,11 @@ export default function GamePaths() {
                 let newPath = await openFilePicker(FileSelectionType.FOLDER,startingPath,false);
 
                 setSetting("shortcut_directory", newPath.path);
-                await call<[path: string], void>("override_install_path",newPath.path)
+                await overrideInstallPath(newPath.path)
             }} />}
+        {appIsNativeLinux &&
+        <div>This game looks to be a native Linux build. If you are also using this plugin with a Windows device, it is recommended to set the cloud game folder somewhere other than the Windows saves, such as in a subfolder.</div>
+        }
         <ButtonItem
         label="Reset paths to defaults"
         onClick={() => {
@@ -233,7 +237,7 @@ export default function GamePaths() {
                         if(defaultSettings.shortcut_directory)
                         {
                             setSetting("shortcut_directory", defaultSettings.shortcut_directory);
-                            call<[path: string], void>("override_install_path",defaultSettings.shortcut_directory);
+                            overrideInstallPath(defaultSettings.shortcut_directory);
                         }
                         setLoadingPaths(false);
                     });
