@@ -1,4 +1,4 @@
-import { addEventListener, call, removeEventListener } from "@decky/api";
+import { addEventListener, call, callable, removeEventListener } from "@decky/api";
 import { playSectionClasses } from "@decky/ui";
 import { useEffect, useState } from "react";
 import { FaCloud, FaCloudDownloadAlt, FaCloudUploadAlt } from "react-icons/fa";
@@ -7,6 +7,8 @@ import { getSetting } from "./settings";
 interface CustomCloudStatusProps {
     appId: number
 }
+
+const setStatus = callable<[newStatus: string], void>("set_status");
 
 export default function CustomCloudStatus({appId}: CustomCloudStatusProps)
 {
@@ -47,13 +49,13 @@ export default function CustomCloudStatus({appId}: CustomCloudStatusProps)
             else setStatusText("Up to date");
 
             //Set backend status back to idle so that other parts can work again
-            call<[newStatus: string], void>("set_status","idle");
+            setStatus("idle");
           }
         })
     })
 
     return () => {
-      call<[newStatus: string], void>("set_status","idle");
+      setStatus("idle");
       updateRcloneStatus();
       unregister();
       removeEventListener("progress_event",updateProgress);
