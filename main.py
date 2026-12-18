@@ -6,11 +6,12 @@ import os
 import decky
 import asyncio
 import requests
+import platform
 import json
 import re
 import sys
 import zipfile
-import tempfile
+import io
 import yaml
 from rclone import Rclone
 from path_helper import PathHelper
@@ -27,20 +28,41 @@ class Plugin:
         decky.logger.info("Downloading Rclone")
 
         try:
-            download = requests.get("https://downloads.rclone.org/rclone-current-linux-amd64.zip")
+            machine = platform.machine().lower()
 
+            if machine == "x86_64" or machine == "amd64": architecture = "amd64"
+            elif machine == "x86" or machine == "i386" or machine == "i686": architecture = "386"
+            elif machine == "arm64" or machine == "aarch64": architecture = "arm64"
+            elif machine == "armv7l": architecture = "arm-v7"
+            elif machine == "armv6l": architecture = "arm-v6"
+            else:
+                decky.logger.error("Unsupported architecture")
+                    
+                return {
+                    "success": False,
+                    "error": "Unsupported architecture"
+                }
+            
+            if sys.platform == "linux": download = requests.get(f"https://downloads.rclone.org/rclone-current-linux-{architecture}.zip")
+            elif sys.platform == "win32": download = requests.get(f"https://downloads.rclone.org/rclone-current-windows-{architecture}.zip")
+            else:
+                decky.logger.error("Unsupported OS")
+    
+                return {
+                    "success": False,
+                    "error": "Unsupported OS"
+                }
+            
             if download.status_code == 200:
-                with tempfile.NamedTemporaryFile() as zip_download:
-                    zip_download.write(download.content)
+                with zipfile.ZipFile(io.BytesIO(download.content), 'r') as zip_file:
+                    info = zip_file.infolist()
 
-                    with zipfile.ZipFile(zip_download.name, 'r') as zip_file:
-                        info = zip_file.infolist()
-                        
-                        rclone_binary_pointer = next((file for file in info if file.filename.endswith("rclone")), None)
+                    rclone_binary_pointer = next((file for file in info if file.filename.endswith(("rclone","rclone.exe"))), None)
 
-                        with zip_file.open(rclone_binary_pointer.filename) as rclone_binary:
-                            with open(rclone_path,"wb") as file:
-                                file.write(rclone_binary.read())
+                    with zip_file.open(rclone_binary_pointer.filename) as rclone_binary:
+                        filename = rclone_binary_pointer.filename[rclone_binary_pointer.filename.rfind("/") + 1:]
+                        with open(os.path.join(runtime_dir,filename),"wb") as file:
+                            file.write(rclone_binary.read())
                 
                 decky.logger.info("Rclone downloaded")
             return {
